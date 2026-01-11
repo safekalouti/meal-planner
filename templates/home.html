@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}This Week's Meals - Meal Planner{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-6 py-10">
+
+    <!-- Header -->
+    <div class="mb-10">
+        <h1 class="text-2xl font-semibold text-slate-800 dark:text-slate-100 mb-1">This Week</h1>
+        <p class="text-slate-500 dark:text-slate-400">{{ start_of_week.strftime('%A, %B %d') }} – {{ end_of_week.strftime('%A, %B %d') }}</p>
+    </div>
+
+    {% if meals %}
+        <!-- Meals Grid -->
+        <div class="space-y-4">
+            {% for meal in meals %}
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 hover:shadow-md">
+                <div class="flex items-start justify-between gap-4">
+                    <div class="flex-1 min-w-0">
+                        <!-- Date Badge -->
+                        <span class="inline-block text-xs font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2">
+                            {{ meal.date_cooked }}
+                        </span>
+
+                        <!-- Meal Name -->
+                        <h3 class="text-lg font-medium text-slate-800 dark:text-slate-100 mb-1">{{ meal.name }}</h3>
+
+                        <!-- Description -->
+                        {% if meal.description %}
+                            <p class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed mb-3">{{ meal.description }}</p>
+                        {% endif %}
+
+                        <!-- Tags -->
+                        <div class="flex flex-wrap gap-2">
+                            {% if meal.protein_type %}
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-xs font-medium">
+                                    {{ meal.protein_type }}
+                                </span>
+                            {% endif %}
+                            {% if meal.vegetables %}
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+                                    {{ meal.vegetables }}
+                                </span>
+                            {% endif %}
+                            {% if meal.cooking_time %}
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium">
+                                    {{ meal.cooking_time }} min
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Quick Add Button -->
+        <div class="mt-10 flex justify-center">
+            <a href="{{ url_for('add_meal') }}"
+               class="inline-flex items-center gap-2 px-6 py-3 bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-800 rounded-xl font-medium hover:bg-slate-700 dark:hover:bg-white active:scale-[0.98] shadow-sm">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Add Meal
+            </a>
+        </div>
+
+    {% else %}
+        <!-- Empty State -->
+        <div class="text-center py-16">
+            <div class="w-20 h-20 mx-auto mb-6 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                <svg class="w-10 h-10 text-slate-400 dark:text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                          d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                </svg>
+            </div>
+
+            <h2 class="text-xl font-semibold text-slate-700 dark:text-slate-200 mb-2">No meals this week</h2>
+            <p class="text-slate-500 dark:text-slate-400 mb-8 max-w-sm mx-auto">
+                Start tracking your meals to see them here.
+            </p>
+
+            <a href="{{ url_for('add_meal') }}"
+               class="inline-flex items-center gap-2 px-6 py-3 bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-800 rounded-xl font-medium hover:bg-slate-700 dark:hover:bg-white active:scale-[0.98] shadow-sm">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Add Your First Meal
+            </a>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

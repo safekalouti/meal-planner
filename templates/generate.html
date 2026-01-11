@@ -1,0 +1,429 @@
+{% extends "base.html" %}
+
+{% block title %}Generate Plan - Meal Planner{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-6 py-10">
+
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-2xl font-semibold text-slate-800 dark:text-slate-100 mb-1">Meal Plan</h1>
+        <p class="text-slate-500 dark:text-slate-400">{{ start_of_week.strftime('%A, %B %d') }} – {{ end_of_week.strftime('%A, %B %d') }}</p>
+    </div>
+
+    <!-- Already Planned Notice -->
+    {% if this_week_meals %}
+    <div class="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-xl p-4 mb-8">
+        <div class="flex gap-3">
+            <svg class="w-5 h-5 text-emerald-500 dark:text-emerald-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+            <div>
+                <p class="text-sm font-medium text-emerald-800 dark:text-emerald-300">You have {{ this_week_meals|length }} meal{{ 's' if this_week_meals|length != 1 else '' }} planned this week</p>
+                <p class="text-sm text-emerald-700 dark:text-emerald-400 mt-1">
+                    <a href="{{ url_for('home') }}" class="underline hover:no-underline">View on home page</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Main Planning Interface -->
+    <div id="planning-container">
+
+        <!-- Initial State: Generate Button -->
+        <div id="initial-state" class="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-sm border border-slate-100 dark:border-slate-700 text-center">
+            <div class="w-16 h-16 mx-auto mb-6 rounded-full bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center">
+                <svg class="w-8 h-8 text-blue-500 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                          d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                </svg>
+            </div>
+
+            <h2 class="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-2">Generate Meal Suggestions</h2>
+            <p class="text-slate-500 dark:text-slate-400 text-sm max-w-md mx-auto mb-6">
+                We'll suggest meals you haven't made in the last 2 weeks.
+                {% if unique_meals > 0 %}
+                You have <strong>{{ unique_meals }}</strong> unique meal{{ 's' if unique_meals != 1 else '' }} in your history.
+                {% else %}
+                Add some meals to your history first to get personalized suggestions.
+                {% endif %}
+            </p>
+
+            <button onclick="generateRecommendations()"
+                    class="inline-flex items-center gap-2 px-6 py-3 bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-800 rounded-xl font-medium hover:bg-slate-700 dark:hover:bg-white active:scale-[0.98] shadow-sm"
+                    {% if unique_meals == 0 %}disabled{% endif %}>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+                Generate This Week's Meals
+            </button>
+
+            {% if unique_meals == 0 %}
+            <p class="mt-4 text-sm text-slate-400 dark:text-slate-500">
+                <a href="{{ url_for('add_meal') }}" class="text-blue-500 hover:underline">Add your first meal</a> to get started.
+            </p>
+            {% endif %}
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading-state" class="hidden bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-sm border border-slate-100 dark:border-slate-700 text-center">
+            <div class="w-12 h-12 mx-auto mb-4 border-4 border-slate-200 dark:border-slate-600 border-t-slate-800 dark:border-t-slate-200 rounded-full animate-spin"></div>
+            <p class="text-slate-500 dark:text-slate-400">Finding meal suggestions...</p>
+        </div>
+
+        <!-- Recommendations State -->
+        <div id="recommendations-state" class="hidden space-y-6">
+
+            <!-- This Week's Plan Section -->
+            <div id="plan-section" class="hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wider">This Week's Plan</h3>
+                    <span id="plan-count" class="text-xs text-slate-400 dark:text-slate-500">0 of 5</span>
+                </div>
+                <div id="plan-list" class="space-y-2 mb-6">
+                    <!-- Approved meals will appear here -->
+                </div>
+
+                <!-- Confirm Button -->
+                <div id="confirm-section" class="hidden">
+                    <button onclick="confirmPlan()"
+                            class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-medium active:scale-[0.99] shadow-sm flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        Confirm Plan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Suggestions Section -->
+            <div id="suggestions-section">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wider">Suggestions</h3>
+                    <button onclick="generateRecommendations()" class="text-xs text-blue-500 hover:text-blue-600 dark:text-blue-400 font-medium flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        Regenerate
+                    </button>
+                </div>
+                <div id="suggestions-list" class="space-y-3">
+                    <!-- Suggestion cards will appear here -->
+                </div>
+            </div>
+
+            <!-- Placeholders Notice -->
+            <div id="placeholders-notice" class="hidden bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4">
+                <div class="flex gap-3">
+                    <svg class="w-5 h-5 text-amber-500 dark:text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <div>
+                        <p class="text-sm font-medium text-amber-800 dark:text-amber-300">Need more meal variety</p>
+                        <p class="text-sm text-amber-700 dark:text-amber-400 mt-1">
+                            <a href="{{ url_for('add_meal') }}" class="underline hover:no-underline">Add more meals</a> to get better suggestions.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Start Over Button -->
+            <div class="text-center pt-4">
+                <button onclick="resetPlanning()" class="text-sm text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300">
+                    Start Over
+                </button>
+            </div>
+        </div>
+
+        <!-- Success State -->
+        <div id="success-state" class="hidden bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-sm border border-slate-100 dark:border-slate-700 text-center">
+            <div class="w-16 h-16 mx-auto mb-6 rounded-full bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center">
+                <svg class="w-8 h-8 text-emerald-500 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+            </div>
+
+            <h2 class="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-2">Plan Confirmed!</h2>
+            <p class="text-slate-500 dark:text-slate-400 text-sm max-w-md mx-auto mb-6">
+                Your meals have been added to this week's plan.
+            </p>
+
+            <a href="{{ url_for('home') }}"
+               class="inline-flex items-center gap-2 px-6 py-3 bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-800 rounded-xl font-medium hover:bg-slate-700 dark:hover:bg-white active:scale-[0.98] shadow-sm">
+                View This Week
+            </a>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+// State management
+let approvedMeals = [];
+let currentSuggestions = [];
+let skippedMeals = new Set();
+
+function showState(stateId) {
+    ['initial-state', 'loading-state', 'recommendations-state', 'success-state'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+    });
+    document.getElementById(stateId).classList.remove('hidden');
+}
+
+async function generateRecommendations() {
+    showState('loading-state');
+
+    try {
+        const response = await fetch('/api/recommendations');
+        const data = await response.json();
+
+        currentSuggestions = data.recommendations;
+        renderSuggestions();
+
+        if (data.placeholders_needed > 0 && data.total_available < 5) {
+            document.getElementById('placeholders-notice').classList.remove('hidden');
+        } else {
+            document.getElementById('placeholders-notice').classList.add('hidden');
+        }
+
+        showState('recommendations-state');
+        updatePlanSection();
+
+    } catch (error) {
+        console.error('Error fetching recommendations:', error);
+        showState('initial-state');
+    }
+}
+
+function renderSuggestions() {
+    const container = document.getElementById('suggestions-list');
+    container.innerHTML = '';
+
+    // Filter out already approved and skipped meals
+    const availableSuggestions = currentSuggestions.filter(
+        meal => !approvedMeals.find(m => m.name === meal.name) && !skippedMeals.has(meal.name)
+    );
+
+    if (availableSuggestions.length === 0 && approvedMeals.length < 5) {
+        container.innerHTML = `
+            <div class="text-center py-8 text-slate-400 dark:text-slate-500">
+                <p>No more suggestions available.</p>
+                <button onclick="generateRecommendations()" class="mt-2 text-blue-500 hover:underline text-sm">Get more suggestions</button>
+            </div>
+        `;
+        return;
+    }
+
+    availableSuggestions.forEach((meal, index) => {
+        const card = createSuggestionCard(meal, index);
+        container.appendChild(card);
+    });
+}
+
+function createSuggestionCard(meal, index) {
+    const div = document.createElement('div');
+    div.className = 'bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-100 dark:border-slate-700 transform transition-all duration-200';
+    div.id = `suggestion-${index}`;
+
+    const lastCooked = meal.last_cooked ? formatDate(meal.last_cooked) : 'Never';
+
+    div.innerHTML = `
+        <div class="flex items-start justify-between gap-4">
+            <div class="flex-1 min-w-0">
+                <h3 class="text-base font-medium text-slate-800 dark:text-slate-100 mb-1">${escapeHtml(meal.name)}</h3>
+                ${meal.description ? `<p class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed mb-2 line-clamp-2">${escapeHtml(meal.description)}</p>` : ''}
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 text-xs">
+                        Last: ${lastCooked}
+                    </span>
+                    ${meal.protein_type ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-xs font-medium">${escapeHtml(meal.protein_type)}</span>` : ''}
+                    ${meal.cooking_time ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 text-xs">${meal.cooking_time} min</span>` : ''}
+                </div>
+            </div>
+        </div>
+        <div class="flex gap-2 mt-4">
+            <button onclick="approveMeal(${index})"
+                    class="flex-1 py-2.5 bg-emerald-50 dark:bg-emerald-900/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 rounded-xl font-medium text-sm flex items-center justify-center gap-1.5 active:scale-[0.98]">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                Add to Plan
+            </button>
+            <button onclick="skipMeal(${index})"
+                    class="flex-1 py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 rounded-xl font-medium text-sm flex items-center justify-center gap-1.5 active:scale-[0.98]">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+                Skip
+            </button>
+        </div>
+    `;
+
+    return div;
+}
+
+function approveMeal(index) {
+    const availableSuggestions = currentSuggestions.filter(
+        meal => !approvedMeals.find(m => m.name === meal.name) && !skippedMeals.has(meal.name)
+    );
+    const meal = availableSuggestions[index];
+
+    if (meal && approvedMeals.length < 5) {
+        // Animate card
+        const card = document.getElementById(`suggestion-${index}`);
+        card.classList.add('scale-95', 'opacity-50');
+
+        setTimeout(() => {
+            approvedMeals.push(meal);
+            updatePlanSection();
+            renderSuggestions();
+        }, 150);
+    }
+}
+
+function skipMeal(index) {
+    const availableSuggestions = currentSuggestions.filter(
+        meal => !approvedMeals.find(m => m.name === meal.name) && !skippedMeals.has(meal.name)
+    );
+    const meal = availableSuggestions[index];
+
+    if (meal) {
+        // Animate card
+        const card = document.getElementById(`suggestion-${index}`);
+        card.classList.add('scale-95', 'opacity-50');
+
+        setTimeout(() => {
+            skippedMeals.add(meal.name);
+            renderSuggestions();
+        }, 150);
+    }
+}
+
+function removeMealFromPlan(index) {
+    approvedMeals.splice(index, 1);
+    updatePlanSection();
+    renderSuggestions();
+}
+
+function updatePlanSection() {
+    const planSection = document.getElementById('plan-section');
+    const planList = document.getElementById('plan-list');
+    const planCount = document.getElementById('plan-count');
+    const confirmSection = document.getElementById('confirm-section');
+    const suggestionsSection = document.getElementById('suggestions-section');
+
+    if (approvedMeals.length > 0) {
+        planSection.classList.remove('hidden');
+        planCount.textContent = `${approvedMeals.length} of 5`;
+
+        planList.innerHTML = '';
+        approvedMeals.forEach((meal, index) => {
+            const div = document.createElement('div');
+            div.className = 'flex items-center justify-between bg-emerald-50 dark:bg-emerald-900/20 rounded-xl px-4 py-3';
+            div.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <span class="w-6 h-6 flex items-center justify-center bg-emerald-500 text-white text-xs font-medium rounded-full">${index + 1}</span>
+                    <span class="font-medium text-slate-800 dark:text-slate-100">${escapeHtml(meal.name)}</span>
+                </div>
+                <button onclick="removeMealFromPlan(${index})" class="p-1 text-slate-400 hover:text-red-500 dark:hover:text-red-400">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            `;
+            planList.appendChild(div);
+        });
+
+        // Show confirm button if we have at least 1 meal
+        if (approvedMeals.length >= 1) {
+            confirmSection.classList.remove('hidden');
+        } else {
+            confirmSection.classList.add('hidden');
+        }
+
+        // Hide suggestions if we have 5 meals
+        if (approvedMeals.length >= 5) {
+            suggestionsSection.classList.add('hidden');
+        } else {
+            suggestionsSection.classList.remove('hidden');
+        }
+
+    } else {
+        planSection.classList.add('hidden');
+        suggestionsSection.classList.remove('hidden');
+    }
+}
+
+async function confirmPlan() {
+    if (approvedMeals.length === 0) return;
+
+    const confirmBtn = document.querySelector('#confirm-section button');
+    confirmBtn.disabled = true;
+    confirmBtn.innerHTML = `
+        <svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        Saving...
+    `;
+
+    try {
+        const response = await fetch('/api/confirm-plan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ meals: approvedMeals })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            showState('success-state');
+        } else {
+            alert('Error saving plan: ' + data.error);
+            confirmBtn.disabled = false;
+            confirmBtn.innerHTML = `
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                Confirm Plan
+            `;
+        }
+
+    } catch (error) {
+        console.error('Error confirming plan:', error);
+        confirmBtn.disabled = false;
+    }
+}
+
+function resetPlanning() {
+    approvedMeals = [];
+    skippedMeals.clear();
+    currentSuggestions = [];
+    showState('initial-state');
+}
+
+function formatDate(dateStr) {
+    if (!dateStr) return 'Never';
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    if (diffDays < 7) return `${diffDays} days ago`;
+    if (diffDays < 14) return '1 week ago';
+    if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
+    if (diffDays < 60) return '1 month ago';
+    return `${Math.floor(diffDays / 30)} months ago`;
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Add Meal - Meal Planner{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto px-6 py-10">
+
+    <!-- Header -->
+    <div class="mb-10">
+        <h1 class="text-2xl font-semibold text-slate-800 dark:text-slate-100 mb-1">Add Meal</h1>
+        <p class="text-slate-500 dark:text-slate-400">Log a meal you've cooked</p>
+    </div>
+
+    <!-- Form -->
+    <form method="POST" class="space-y-8">
+
+        <!-- Meal Name -->
+        <div>
+            <label for="name" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                Meal Name <span class="text-slate-400 dark:text-slate-500">*</span>
+            </label>
+            <input type="text"
+                   id="name"
+                   name="name"
+                   required
+                   placeholder="e.g., Spaghetti Bolognese"
+                   class="w-full px-4 py-3.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500
+                          focus:outline-none focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-600 focus:border-slate-400 dark:focus:border-slate-500
+                          text-base">
+        </div>
+
+        <!-- Description -->
+        <div>
+            <label for="description" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                Description
+            </label>
+            <textarea id="description"
+                      name="description"
+                      rows="3"
+                      placeholder="How did you make it? Any notes for next time?"
+                      class="w-full px-4 py-3.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500
+                             focus:outline-none focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-600 focus:border-slate-400 dark:focus:border-slate-500
+                             text-base resize-none"></textarea>
+        </div>
+
+        <!-- Date -->
+        <div>
+            <label for="date_cooked" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                Date Cooked
+            </label>
+            <input type="date"
+                   id="date_cooked"
+                   name="date_cooked"
+                   value="{{ today }}"
+                   class="w-full px-4 py-3.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100
+                          focus:outline-none focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-600 focus:border-slate-400 dark:focus:border-slate-500
+                          text-base">
+        </div>
+
+        <!-- Protein & Time Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <!-- Protein Type -->
+            <div>
+                <label for="protein_type" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                    Protein
+                </label>
+                <select id="protein_type"
+                        name="protein_type"
+                        class="w-full px-4 py-3.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100
+                               focus:outline-none focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-600 focus:border-slate-400 dark:focus:border-slate-500
+                               text-base appearance-none cursor-pointer"
+                        style="background-image: url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2394a3b8%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3e%3cpolyline points=%276 9 12 15 18 9%27%3e%3c/polyline%3e%3c/svg%3e');
+                               background-repeat: no-repeat;
+                               background-position: right 1rem center;
+                               background-size: 1em;">
+                    <option value="">Select...</option>
+                    <option value="Chicken">Chicken</option>
+                    <option value="Beef">Beef</option>
+                    <option value="Pork">Pork</option>
+                    <option value="Fish">Fish</option>
+                    <option value="Salmon">Salmon</option>
+                    <option value="Shrimp">Shrimp</option>
+                    <option value="Tofu">Tofu</option>
+                    <option value="Beans">Beans</option>
+                    <option value="Eggs">Eggs</option>
+                    <option value="None">Vegetarian</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <!-- Cooking Time -->
+            <div>
+                <label for="cooking_time" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                    Cooking Time
+                </label>
+                <div class="relative">
+                    <input type="number"
+                           id="cooking_time"
+                           name="cooking_time"
+                           placeholder="30"
+                           min="1"
+                           max="480"
+                           class="w-full px-4 py-3.5 pr-16 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500
+                                  focus:outline-none focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-600 focus:border-slate-400 dark:focus:border-slate-500
+                                  text-base">
+                    <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-sm">min</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vegetables -->
+        <div>
+            <label for="vegetables" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                Vegetables
+            </label>
+            <input type="text"
+                   id="vegetables"
+                   name="vegetables"
+                   placeholder="e.g., Broccoli, carrots, onions"
+                   class="w-full px-4 py-3.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500
+                          focus:outline-none focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-600 focus:border-slate-400 dark:focus:border-slate-500
+                          text-base">
+        </div>
+
+        <!-- Actions -->
+        <div class="flex flex-col sm:flex-row gap-3 pt-4">
+            <button type="submit"
+                    class="flex-1 px-6 py-3.5 bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-800 rounded-xl font-medium
+                           hover:bg-slate-700 dark:hover:bg-white active:scale-[0.98] shadow-sm text-base">
+                Save Meal
+            </button>
+            <a href="{{ url_for('home') }}"
+               class="flex-1 px-6 py-3.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 rounded-xl font-medium text-center
+                      hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-[0.98] text-base">
+                Cancel
+            </a>
+        </div>
+
+    </form>
+
+</div>
+{% endblock %}

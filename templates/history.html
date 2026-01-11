@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Meal History - Meal Planner{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-6 py-10">
+
+    <!-- Header -->
+    <div class="flex items-end justify-between mb-10">
+        <div>
+            <h1 class="text-2xl font-semibold text-slate-800 dark:text-slate-100 mb-1">History</h1>
+            <p class="text-slate-500 dark:text-slate-400">All your logged meals</p>
+        </div>
+        {% if meals %}
+        <span class="text-sm text-slate-400 dark:text-slate-500">{{ meals|length }} meal{{ 's' if meals|length != 1 else '' }}</span>
+        {% endif %}
+    </div>
+
+    {% if meals %}
+        <!-- Meals List -->
+        <div class="space-y-3">
+            {% for meal in meals %}
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-100 dark:border-slate-700 hover:shadow-md group">
+                <div class="flex items-start justify-between gap-4">
+                    <!-- Main Content -->
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-3 mb-1">
+                            <h3 class="text-base font-medium text-slate-800 dark:text-slate-100">{{ meal.name }}</h3>
+                            <span class="text-xs text-slate-400 dark:text-slate-500">{{ meal.date_cooked if meal.date_cooked else 'No date' }}</span>
+                        </div>
+
+                        {% if meal.description %}
+                            <p class="text-slate-500 dark:text-slate-400 text-sm leading-relaxed mb-3 line-clamp-2">{{ meal.description }}</p>
+                        {% endif %}
+
+                        <!-- Tags -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            {% if meal.protein_type %}
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 text-xs font-medium">
+                                    {{ meal.protein_type }}
+                                </span>
+                            {% endif %}
+                            {% if meal.vegetables %}
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+                                    {{ meal.vegetables }}
+                                </span>
+                            {% endif %}
+                            {% if meal.cooking_time %}
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 text-xs font-medium">
+                                    {{ meal.cooking_time }} min
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Delete Button -->
+                    <form method="POST" action="{{ url_for('delete_meal', meal_id=meal.id) }}"
+                          onsubmit="return confirm('Delete this meal?');">
+                        <button type="submit"
+                                class="p-2 text-slate-300 dark:text-slate-600 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="mt-10 flex flex-col sm:flex-row justify-center gap-3">
+            <a href="{{ url_for('add_meal') }}"
+               class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-800 rounded-xl font-medium hover:bg-slate-700 dark:hover:bg-white active:scale-[0.98] shadow-sm">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Add Meal
+            </a>
+            <button onclick="seedDatabase()" id="seed-btn"
+                    class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 rounded-xl font-medium hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-[0.98]">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/>
+                </svg>
+                <span id="seed-btn-text">Add Sample Meals (for testing)</span>
+            </button>
+        </div>
+
+    {% else %}
+        <!-- Empty State -->
+        <div class="text-center py-16">
+            <div class="w-20 h-20 mx-auto mb-6 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                <svg class="w-10 h-10 text-slate-400 dark:text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+            </div>
+
+            <h2 class="text-xl font-semibold text-slate-700 dark:text-slate-200 mb-2">No meals yet</h2>
+            <p class="text-slate-500 dark:text-slate-400 mb-8 max-w-sm mx-auto">
+                Start building your meal history by logging what you cook.
+            </p>
+
+            <div class="flex flex-col sm:flex-row justify-center gap-3">
+                <a href="{{ url_for('add_meal') }}"
+                   class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-800 rounded-xl font-medium hover:bg-slate-700 dark:hover:bg-white active:scale-[0.98] shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    Add Your First Meal
+                </a>
+                <button onclick="seedDatabase()" id="seed-btn-empty"
+                        class="inline-flex items-center justify-center gap-2 px-6 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 rounded-xl font-medium hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-[0.98]">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/>
+                    </svg>
+                    <span id="seed-btn-empty-text">Add Sample Meals (for testing)</span>
+                </button>
+            </div>
+        </div>
+    {% endif %}
+
+</div>
+
+<script>
+async function seedDatabase() {
+    const btn = document.getElementById('seed-btn') || document.getElementById('seed-btn-empty');
+    const btnText = document.getElementById('seed-btn-text') || document.getElementById('seed-btn-empty-text');
+
+    btn.disabled = true;
+    btnText.textContent = 'Adding meals...';
+
+    try {
+        const response = await fetch('/api/seed-database', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            btnText.textContent = 'Added 10 meals!';
+            setTimeout(() => {
+                window.location.reload();
+            }, 500);
+        } else {
+            btnText.textContent = 'Error - try again';
+            btn.disabled = false;
+        }
+
+    } catch (error) {
+        console.error('Error seeding database:', error);
+        btnText.textContent = 'Error - try again';
+        btn.disabled = false;
+    }
+}
+</script>
+{% endblock %}
