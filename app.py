@@ -13,11 +13,15 @@ app = Flask(__name__)
 # Configuration from environment variables (with sensible defaults for local dev)
 app.secret_key = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-production')
 
-# Database file path - use /tmp in production for Render's ephemeral storage
-# Note: Data will reset on each deploy. For persistent data, upgrade to PostgreSQL.
-if os.environ.get('RENDER'):
+# Database file path - different locations for different environments
+if os.environ.get('FLY_IO'):
+    # Fly.io: Use persistent volume mounted at /data
+    DATABASE = '/data/meals.db'
+elif os.environ.get('RENDER'):
+    # Render: Use /tmp (ephemeral, resets on deploy)
     DATABASE = '/tmp/meals.db'
 else:
+    # Local development
     DATABASE = 'meals.db'
 
 
@@ -57,6 +61,19 @@ def get_week_bounds():
 
 # Initialize database when app starts
 init_db()
+
+
+@app.route('/health')
+def health_check():
+    """Health check endpoint for Fly.io to verify the app is running."""
+    try:
+        # Test database connection
+        conn = get_db()
+        conn.execute('SELECT 1')
+        conn.close()
+        return jsonify({'status': 'healthy', 'database': 'connected'}), 200
+    except Exception as e:
+        return jsonify({'status': 'unhealthy', 'error': str(e)}), 500
 
 
 @app.route('/')

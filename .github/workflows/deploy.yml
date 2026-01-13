@@ -1,0 +1,58 @@
+# =============================================================================
+# GitHub Actions Workflow: Deploy to Fly.io
+# =============================================================================
+# This file tells GitHub to automatically deploy your app to Fly.io
+# whenever you push code to the main branch.
+#
+# How it works:
+# 1. You push code to GitHub
+# 2. GitHub sees this workflow file
+# 3. GitHub runs these steps on their servers
+# 4. Your app gets deployed to Fly.io automatically!
+# =============================================================================
+
+name: Deploy to Fly.io
+
+# -----------------------------------------------------------------------------
+# When to run this workflow
+# -----------------------------------------------------------------------------
+on:
+  # Run when code is pushed to the main branch
+  push:
+    branches:
+      - main
+
+  # Also allow manual deployment from GitHub Actions tab
+  workflow_dispatch:
+
+# -----------------------------------------------------------------------------
+# Jobs to run
+# -----------------------------------------------------------------------------
+jobs:
+  deploy:
+    name: Deploy app
+    runs-on: ubuntu-latest  # Use GitHub's Ubuntu servers
+
+    steps:
+      # -----------------------------------------------------------------------
+      # Step 1: Check out the code
+      # -----------------------------------------------------------------------
+      # This downloads your repository code to the GitHub runner
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # -----------------------------------------------------------------------
+      # Step 2: Set up Fly.io CLI
+      # -----------------------------------------------------------------------
+      # This installs the 'flyctl' command on the GitHub runner
+      - name: Setup Fly.io CLI
+        uses: superfly/flyctl-actions/setup-flyctl@master
+
+      # -----------------------------------------------------------------------
+      # Step 3: Deploy to Fly.io
+      # -----------------------------------------------------------------------
+      # This runs 'fly deploy' using your API token
+      - name: Deploy to Fly.io
+        run: flyctl deploy --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
